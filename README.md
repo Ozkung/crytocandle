@@ -31,8 +31,10 @@ Vercel Hobby ตั้ง cron ได้วันละครั้ง เลย
 แล้วยิงไปที่ `/api/cron/collect` บน Vercel (route นี้รันใน region `sin1` Singapore ใกล้ Supabase)
 
 1. Vercel → Project → Settings → Environment Variables ใส่
-   `DATABASE_URL` (transaction pooler, port 6543) และ `CRON_SECRET` (สุ่มเองด้วย `openssl rand -hex 32`) แล้ว redeploy
-2. สร้างตาราง (ครั้งเดียว จากเครื่องตัวเอง): ใส่ `DIRECT_URL` ใน `.env` แล้วรัน `npm install && npm run db:migrate`
+   - `DATABASE_URL` (transaction pooler, port 6543)
+   - `DIRECT_URL` (session pooler, port 5432) — ตั้งเฉพาะ Production; ใช้รัน `prisma migrate deploy` ตอน deploy
+   - `CRON_SECRET` (สุ่มเองด้วย `openssl rand -hex 32`)
+2. Redeploy — ตอน deploy production จะสร้าง/อัปเดตตารางให้อัตโนมัติ (`scripts/vercel-build.sh`)
 3. GitHub → Settings → Secrets and variables → Actions
    - Secret `CRON_SECRET` = ค่าเดียวกับบน Vercel
    - Variable `APP_URL` = URL production เช่น `https://xxx.vercel.app`
