@@ -3,11 +3,7 @@ export const REST = 'https://data-api.binance.vision/api/v3';
 export const WS = 'wss://data-stream.binance.vision/stream?streams=';
 
 export const QUOTE = 'USDT';
-export const COINS = [
-  'BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'DOGE', 'ADA', 'TRX', 'AVAX', 'LINK',
-  'DOT', 'TON', 'SHIB', 'LTC', 'BCH', 'NEAR', 'UNI', 'APT', 'SUI', 'PEPE',
-];
-export const SYMBOLS = COINS.map((c) => c + QUOTE);
+export const baseOf = (symbol: string) => symbol.slice(0, -QUOTE.length);
 
 export const INTERVALS = [
   { value: '1m', label: '1m' },
@@ -31,13 +27,15 @@ export interface Ticker {
 // [openTime, open, high, low, close, volume]
 export type Kline = [number, number, number, number, number, number];
 
+/** 24h tickers for every actively traded USDT pair on Binance. */
 export async function fetchTickers(): Promise<Record<string, Ticker>> {
-  const q = encodeURIComponent(JSON.stringify(SYMBOLS));
-  const res = await fetch(`${REST}/ticker/24hr?symbols=${q}`);
+  const res = await fetch(`${REST}/ticker/24hr?type=FULL`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data: Array<Record<string, string>> = await res.json();
+  const staleBefore = Date.now() - 24 * 3600e3; // delisted pairs stop updating
   const out: Record<string, Ticker> = {};
   for (const t of data) {
+    if (!t.symbol.endsWith(QUOTE) || +t.closeTime < staleBefore || +t.quoteVolume <= 0) continue;
     out[t.symbol] = {
       price: +t.lastPrice,
       change: +t.priceChangePercent,
