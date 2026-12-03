@@ -43,3 +43,16 @@ Vercel Hobby ตั้ง cron ได้วันละครั้ง เลย
 - `npm run collect` เก็บข้อมูล 1 รอบผ่าน `DATABASE_URL` ใน `.env`
 
 แก้ schema: แก้ `prisma/schema.prisma` แล้วรัน `npx prisma migrate dev --name <ชื่อ>`
+
+## Health check
+
+`GET /api/health` (ไม่ต้องใช้ secret) ตรวจ 3 อย่าง:
+
+| check | ok เมื่อ |
+|---|---|
+| `database` | ต่อ Supabase ได้ |
+| `binance` | ต่อ Binance API ได้ (จาก region เดียวกับตัวเก็บข้อมูล) |
+| `collector` | แท่งเทียนล่าสุดที่เก็บไว้ปิดไปไม่เกิน 60 นาที |
+
+ตอบ `200` + `"status":"ok"` เมื่อปกติทั้งหมด, `503` + `"degraded"` เมื่อมีบางอย่างผิดปกติ,
+`503` + `"down"` เมื่อต่อฐานข้อมูลไม่ได้ — ใช้กับ uptime monitor (เช่น UptimeRobot, Better Stack) ได้เลย
