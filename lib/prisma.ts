@@ -19,3 +19,10 @@ export function createPrisma() {
   url.searchParams.delete('pgbouncer');
   return new PrismaClient({ adapter: new PrismaPg({ connectionString: url.toString() }) });
 }
+
+// Reuse one client per serverless instance (and across dev hot-reloads).
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+
+export function getPrisma() {
+  return (globalForPrisma.prisma ??= createPrisma());
+}
