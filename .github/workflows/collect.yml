@@ -22,6 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
       - name: Call collector on Vercel
         env:
           APP_URL: ${{ vars.APP_URL }}
@@ -31,8 +34,4 @@ jobs:
             echo "::warning::APP_URL variable or CRON_SECRET secret is not set; skipping."
             exit 0
           fi
-          curl --fail-with-body --silent --show-error --max-time 90 \
-            --retry 2 --retry-delay 20 --retry-all-errors \
-            -H "Authorization: Bearer $CRON_SECRET" \
-            "${APP_URL%/}/api/cron/collect"
-          echo
+          .github/call-route.sh /api/cron/collect

@@ -21,6 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
       - name: Backfill in batches
         env:
           APP_URL: ${{ vars.APP_URL }}
@@ -34,10 +37,7 @@ jobs:
           offset=0
           total_inserted=0
           while [ "$offset" != "null" ]; do
-            res=$(curl --fail-with-body --silent --show-error --max-time 90 \
-              --retry 3 --retry-delay 15 --retry-all-errors \
-              -H "Authorization: Bearer $CRON_SECRET" \
-              "${APP_URL%/}/api/cron/backfill?days=${DAYS}&offset=${offset}&count=40")
+            res=$(.github/call-route.sh "/api/cron/backfill?days=${DAYS}&offset=${offset}&count=40") || exit 1
             echo "$res" | jq -c '{offset, processed, total, fetched, inserted, failed, ms}'
             total_inserted=$((total_inserted + $(echo "$res" | jq '.inserted')))
             offset=$(echo "$res" | jq -r '.nextOffset')

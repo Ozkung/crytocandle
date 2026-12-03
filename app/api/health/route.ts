@@ -1,4 +1,5 @@
 import { REST } from '@/lib/binance';
+import { cronSecretConfigured } from '@/lib/cron-auth';
 import { getPrisma } from '@/lib/prisma';
 
 export const runtime = 'nodejs';
@@ -97,7 +98,7 @@ export async function GET() {
       : 'degraded';
 
   return Response.json(
-    { status, time: new Date().toISOString(), checks },
+    { status, time: new Date().toISOString(), cronSecretConfigured: cronSecretConfigured(), checks },
     { status: status === 'ok' ? 200 : 503, headers: { 'Cache-Control': 'no-store' } },
   );
 }
