@@ -8,12 +8,13 @@
 
 ## วิธีรัน
 
-เป็น static site ไม่ต้อง build เปิดผ่าน web server อะไรก็ได้ เช่น
+ใช้ Next.js (App Router) + TypeScript + lightweight-charts
 
 ```bash
-python3 -m http.server 8000
+npm install
+npm run dev
 ```
 
-แล้วเปิด http://localhost:8000
+แล้วเปิด http://localhost:3000
 
-แก้รายการเหรียญได้ที่ตัวแปร `COINS` ใน `app.js`
+แก้รายการเหรียญได้ที่ `COINS` ใน `lib/binance.ts`

@@ -44,7 +44,7 @@ aside {
   display: flex;
   flex-direction: column;
 }
-#search {
+.search {
   margin: 12px;
   padding: 8px 10px;
   background: var(--panel);
@@ -52,14 +52,14 @@ aside {
   border-radius: 6px;
   color: var(--text);
 }
-#coin-list {
+.coin-list {
   list-style: none;
   margin: 0;
   padding: 0;
   overflow-y: auto;
   flex: 1;
 }
-#coin-list li {
+.coin-list li {
   display: grid;
   grid-template-columns: 1fr auto auto;
   gap: 10px;
@@ -68,10 +68,10 @@ aside {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-#coin-list li:hover { background: var(--panel); }
-#coin-list li.active { background: var(--panel); border-left: 3px solid var(--accent); }
-#coin-list .sym { font-weight: 600; }
-#coin-list .chg { width: 64px; text-align: right; }
+.coin-list li:hover { background: var(--panel); }
+.coin-list li.active { background: var(--panel); border-left: 3px solid var(--accent); }
+.coin-list .sym { font-weight: 600; }
+.coin-list .chg { width: 64px; text-align: right; }
 
 .up { color: var(--up); }
 .down { color: var(--down); }
@@ -114,7 +114,7 @@ aside {
 .stats dt { font-size: 11px; color: var(--muted); }
 .stats dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
 
-#chart { flex: 1; min-height: 300px; }
+.chart { flex: 1; min-height: 300px; }
 
 @media (max-width: 760px) {
   main { flex-direction: column; }
