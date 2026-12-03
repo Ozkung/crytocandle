@@ -17,3 +17,14 @@ npm run dev
 
 แล้วเปิด http://localhost:3000
 
+
+## เก็บข้อมูลลง Supabase ทุก 15 นาที
+
+ตัวเก็บข้อมูลจะดึงแท่งเทียน 15 นาทีของทุกคู่ USDT จาก Binance แล้ว upsert ลงตาราง `candles_15m`
+(ดึงย้อนหลัง 8 แท่งทุกรอบ ถ้ารอบไหนช้าหรือหลุดไปข้อมูลก็ไม่ขาด และไม่ซ้ำ)
+
+1. คัดลอก `.env.example` เป็น `.env` แล้วใส่ connection string (รหัสผ่านต้อง URL-encode)
+2. สร้างตาราง: `npm run db:migrate`
+3. ทดสอบเก็บข้อมูล 1 รอบ: `npm run collect`
+4. ตั้งให้รันอัตโนมัติ: เพิ่ม GitHub secret ชื่อ `DATABASE_URL` แล้ว workflow
+   `.github/workflows/collect.yml` จะรันทุก 15 นาที (กดรันเองได้ที่แท็บ Actions)
