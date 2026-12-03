@@ -25,11 +25,21 @@ npm run dev
 ราคาสูงสุด `high`, ราคาต่ำสุด `low` และ volume — ดึงย้อนหลัง 8 แท่งทุกรอบ
 ถ้ารอบไหนช้าหรือหลุดไปข้อมูลก็ไม่ขาด และไม่บันทึกซ้ำ
 
-1. คัดลอก `.env.example` เป็น `.env` แล้วใส่ connection string (รหัสผ่านที่มีอักขระพิเศษต้อง URL-encode)
-2. `npm install` (จะรัน `prisma generate` ให้อัตโนมัติ)
-3. สร้างตาราง: `npm run db:migrate` (`prisma migrate deploy` ผ่าน `DIRECT_URL`)
-4. ทดสอบเก็บข้อมูล 1 รอบ: `npm run collect`
-5. ตั้งให้รันอัตโนมัติ: เพิ่ม GitHub secret ชื่อ `DATABASE_URL` แล้ว workflow
-   `.github/workflows/collect.yml` จะรันทุก 15 นาที (กดรันเองได้ที่แท็บ Actions)
+### Deploy บน Vercel (แพลน Hobby)
+
+Vercel Hobby ตั้ง cron ได้วันละครั้ง เลยใช้ GitHub Actions เป็นตัวตั้งเวลาทุก 15 นาที
+แล้วยิงไปที่ `/api/cron/collect` บน Vercel (route นี้รันใน region `sin1` Singapore ใกล้ Supabase)
+
+1. Vercel → Project → Settings → Environment Variables ใส่
+   `DATABASE_URL` (transaction pooler, port 6543) และ `CRON_SECRET` (สุ่มเองด้วย `openssl rand -hex 32`) แล้ว redeploy
+2. สร้างตาราง (ครั้งเดียว จากเครื่องตัวเอง): ใส่ `DIRECT_URL` ใน `.env` แล้วรัน `npm install && npm run db:migrate`
+3. GitHub → Settings → Secrets and variables → Actions
+   - Secret `CRON_SECRET` = ค่าเดียวกับบน Vercel
+   - Variable `APP_URL` = URL production เช่น `https://xxx.vercel.app`
+4. กด Run workflow "Collect 15m candles" ในแท็บ Actions เพื่อทดสอบ
+
+### รันในเครื่อง
+
+- `npm run collect` เก็บข้อมูล 1 รอบผ่าน `DATABASE_URL` ใน `.env`
 
 แก้ schema: แก้ `prisma/schema.prisma` แล้วรัน `npx prisma migrate dev --name <ชื่อ>`
