@@ -40,9 +40,16 @@ Vercel Hobby ตั้ง cron ได้วันละครั้ง เลย
    - Variable `APP_URL` = URL production เช่น `https://xxx.vercel.app`
 4. กด Run workflow "Collect 15m candles" ในแท็บ Actions เพื่อทดสอบ
 
+### เก็บข้อมูลย้อนหลัง (backfill)
+
+GitHub → Actions → **Backfill candles** → Run workflow → ใส่จำนวนวัน (ค่าเริ่มต้น 7, สูงสุด 30)
+workflow จะเรียก `/api/cron/backfill` บน Vercel ทีละ 40 เหรียญจนครบทุกเหรียญ
+รันซ้ำได้ — แท่งที่มีอยู่แล้วจะถูกข้าม
+
 ### รันในเครื่อง
 
 - `npm run collect` เก็บข้อมูล 1 รอบผ่าน `DATABASE_URL` ใน `.env`
+- `npm run backfill -- 7` เก็บข้อมูลย้อนหลัง 7 วัน
 
 แก้ schema: แก้ `prisma/schema.prisma` แล้วรัน `npx prisma migrate dev --name <ชื่อ>`
 

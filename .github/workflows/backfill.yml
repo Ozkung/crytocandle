@@ -1,0 +1,45 @@
+name: Backfill candles
+
+# Manually triggered: Actions → "Backfill candles" → Run workflow.
+# Calls the backfill route on Vercel batch by batch until every symbol is done.
+# Uses the same CRON_SECRET secret and APP_URL variable as the collector.
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Days of history to backfill (1-30)'
+        default: '7'
+        required: true
+
+concurrency:
+  group: backfill-candles
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Backfill in batches
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          DAYS: ${{ inputs.days }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::Set the APP_URL variable and CRON_SECRET secret first."
+            exit 1
+          fi
+          offset=0
+          total_inserted=0
+          while [ "$offset" != "null" ]; do
+            res=$(curl --fail-with-body --silent --show-error --max-time 90 \
+              --retry 3 --retry-delay 15 --retry-all-errors \
+              -H "Authorization: Bearer $CRON_SECRET" \
+              "${APP_URL%/}/api/cron/backfill?days=${DAYS}&offset=${offset}&count=40")
+            echo "$res" | jq -c '{offset, processed, total, fetched, inserted, failed, ms}'
+            total_inserted=$((total_inserted + $(echo "$res" | jq '.inserted')))
+            offset=$(echo "$res" | jq -r '.nextOffset')
+          done
+          echo "Done — stored $total_inserted new candles"

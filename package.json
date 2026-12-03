@@ -9,7 +9,8 @@
     "collect": "tsx scripts/collect.ts",
     "db:migrate": "prisma migrate deploy",
     "postinstall": "prisma generate",
-    "vercel-build": "sh scripts/vercel-build.sh"
+    "vercel-build": "sh scripts/vercel-build.sh",
+    "backfill": "tsx scripts/backfill.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
