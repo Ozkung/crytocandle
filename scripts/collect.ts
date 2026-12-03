@@ -1,20 +1,21 @@
 import { collectCandles } from '../lib/collect';
-import { connect, loadEnv } from '../lib/db';
+import { createPrisma, loadEnv } from '../lib/prisma';
 
 loadEnv();
-const sql = connect('DATABASE_URL');
+const prisma = createPrisma();
 const started = Date.now();
 
-collectCandles(sql)
+collectCandles(prisma)
   .then((r) => {
     console.log(
-      `Upserted ${r.rows} candles for ${r.symbols} symbols in ${((Date.now() - started) / 1000).toFixed(1)}s` +
+      `Fetched ${r.fetched} closed candles for ${r.symbols} symbols, stored ${r.inserted} new ` +
+        `in ${((Date.now() - started) / 1000).toFixed(1)}s` +
         (r.failed.length ? ` (${r.failed.length} failed: ${r.failed.join(', ')})` : ''),
     );
-    if (r.rows === 0) process.exitCode = 1;
+    if (r.fetched === 0) process.exitCode = 1;
   })
   .catch((e) => {
     console.error(e);
     process.exitCode = 1;
   })
-  .finally(() => sql.end());
+  .finally(() => prisma.$disconnect());

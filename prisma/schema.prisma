@@ -1,0 +1,32 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// 15-minute OHLCV candle for a USDT pair, collected from Binance.
+model Candle15m {
+  symbol      String
+  openTime    DateTime @map("open_time") @db.Timestamptz
+  /// ราคาเปิด
+  open        Decimal  @db.Decimal
+  /// ราคาสูงสุดในช่วง
+  high        Decimal  @db.Decimal
+  /// ราคาต่ำสุดในช่วง
+  low         Decimal  @db.Decimal
+  /// ราคาปิด
+  close       Decimal  @db.Decimal
+  /// base asset volume
+  volume      Decimal  @db.Decimal
+  /// USDT volume
+  quoteVolume Decimal  @map("quote_volume") @db.Decimal
+  trades      Int
+  collectedAt DateTime @default(now()) @map("collected_at") @db.Timestamptz
+
+  @@id([symbol, openTime])
+  @@index([openTime(sort: Desc)])
+  @@map("candles_15m")
+}

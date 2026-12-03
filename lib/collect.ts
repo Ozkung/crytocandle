@@ -1,23 +1,14 @@
-import type { Sql } from 'postgres';
+import type { Prisma, PrismaClient } from './generated/prisma/client';
 import { REST, fetchTickers } from './binance';
 
 const INTERVAL = '15m';
 // Re-fetch the last few candles each run so late or skipped runs leave no gaps
-// (GitHub Actions schedules are often delayed). Upserts make this idempotent.
+// (GitHub Actions schedules are often delayed). Closed candles never change, so
+// rows already stored are simply skipped.
 const LOOKBACK = 8;
 const CONCURRENCY = 10;
 
-export interface CandleRow {
-  symbol: string;
-  open_time: Date;
-  open: string;
-  high: string;
-  low: string;
-  close: string;
-  volume: string;
-  quote_volume: string;
-  trades: number;
-}
+type CandleRow = Prisma.Candle15mCreateManyInput;
 
 async function fetchClosedCandles(symbol: string, now: number): Promise<CandleRow[]> {
   const res = await fetch(`${REST}/klines?symbol=${symbol}&interval=${INTERVAL}&limit=${LOOKBACK}`);
@@ -27,19 +18,19 @@ async function fetchClosedCandles(symbol: string, now: number): Promise<CandleRo
     .filter((k) => +k[6] < now) // only candles that have closed
     .map((k) => ({
       symbol,
-      open_time: new Date(+k[0]),
+      openTime: new Date(+k[0]),
       open: String(k[1]),
       high: String(k[2]),
       low: String(k[3]),
       close: String(k[4]),
       volume: String(k[5]),
-      quote_volume: String(k[7]),
+      quoteVolume: String(k[7]),
       trades: +k[8],
     }));
 }
 
-/** Fetch recent closed 15m candles for every USDT pair and upsert them. */
-export async function collectCandles(sql: Sql) {
+/** Fetch recent closed 15m candles for every USDT pair and store the new ones. */
+export async function collectCandles(prisma: PrismaClient) {
   const symbols = Object.keys(await fetchTickers());
   const now = Date.now();
   const rows: CandleRow[] = [];
@@ -60,22 +51,14 @@ export async function collectCandles(sql: Sql) {
     }),
   );
 
-  // insert in chunks to stay well under Postgres' parameter limit
+  let inserted = 0;
   for (let i = 0; i < rows.length; i += 2000) {
-    const chunk = rows.slice(i, i + 2000);
-    await sql`
-      insert into candles_15m ${sql(chunk)}
-      on conflict (symbol, open_time) do update set
-        open = excluded.open,
-        high = excluded.high,
-        low = excluded.low,
-        close = excluded.close,
-        volume = excluded.volume,
-        quote_volume = excluded.quote_volume,
-        trades = excluded.trades,
-        collected_at = now()
-    `;
+    const { count } = await prisma.candle15m.createMany({
+      data: rows.slice(i, i + 2000),
+      skipDuplicates: true,
+    });
+    inserted += count;
   }
 
-  return { symbols: symbols.length, rows: rows.length, failed };
+  return { symbols: symbols.length, fetched: rows.length, inserted, failed };
 }
